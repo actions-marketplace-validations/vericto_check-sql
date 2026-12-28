@@ -7,7 +7,7 @@
 # advisory build attestation.
 #
 # No network: a `curl` stand-in first on PATH maps
-# https://github.com/vericto/vericto-cli/releases/download/<tag>/<file> to
+# https://github.com/vericto/cli/releases/download/<tag>/<file> to
 # file://$RELEASES/<tag>/<file> and runs the real curl (without --proto, which
 # would refuse file://). A missing fixture file is a failed download, as a
 # network error or a missing release would be. A `gh` stand-in plays the
@@ -34,9 +34,9 @@ args=() url=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --proto) shift ;;
-    https://github.com/vericto/vericto-cli/releases/download/*)
+    https://github.com/vericto/cli/releases/download/*)
       url=$1
-      args+=("file://$FAKE_RELEASES/${1#https://github.com/vericto/vericto-cli/releases/download/}")
+      args+=("file://$FAKE_RELEASES/${1#https://github.com/vericto/cli/releases/download/}")
       ;;
     https://* | http://*) echo "curl stand-in: refusing a real URL: $1" >&2; exit 7 ;;
     *) args+=("$1") ;;
@@ -110,8 +110,8 @@ expect_output version 1.12.0 "version output"
 expect_eq "$(cat "$GITHUB_PATH_FILE")" "$(dirname "$bin")" "adds the binary's directory to GITHUB_PATH"
 expect_out "SHA-256 OK: $asset" "verifies the checksum before extracting"
 expect_out "Installed vericto 1.12.0 to" "logs the install"
-expect_eq "$(cat "$CURL_LOG")" "https://github.com/vericto/vericto-cli/releases/download/v1.12.0/$asset.sha256
-https://github.com/vericto/vericto-cli/releases/download/v1.12.0/$asset" "downloads the checksum, then the archive, from the release"
+expect_eq "$(cat "$CURL_LOG")" "https://github.com/vericto/cli/releases/download/v1.12.0/$asset.sha256
+https://github.com/vericto/cli/releases/download/v1.12.0/$asset" "downloads the checksum, then the archive, from the release"
 if [ -f "$cache/$asset" ]; then ok "keeps the verified archive in the cache dir"; else not_ok "cache populated"; fi
 expect_out "no token; skipped the build attestation check (the SHA-256 check passed)." "attestation is skipped without a token"
 case "$bin" in "$TMP"/vericto-bin.*) ok "the binary lives in a fresh directory under RUNNER_TEMP" ;; *) not_ok "bin location" "$bin" ;; esac
@@ -122,7 +122,7 @@ echo "# cache"
 install VA_VERSION=1.12.0 VA_ASSET="$asset" VA_CACHE_DIR="$cache"
 expect_rc 0 "installs from the cache"
 expect_out "Using the cached archive (checksum re-verified)." "re-verifies the cached archive"
-expect_eq "$(cat "$CURL_LOG")" "https://github.com/vericto/vericto-cli/releases/download/v1.12.0/$asset.sha256" "downloads only the checksum"
+expect_eq "$(cat "$CURL_LOG")" "https://github.com/vericto/cli/releases/download/v1.12.0/$asset.sha256" "downloads only the checksum"
 expect_no_out "attestation" "no attestation check for a cached archive"
 
 printf 'x' >>"$cache/$asset"
@@ -149,12 +149,12 @@ if [ -e "$cache2/$asset" ]; then not_ok "an unverified archive was cached"; else
 echo "# network failures and missing releases"
 install VA_VERSION=0.0.0 VA_ASSET="$asset" VA_CACHE_DIR="$TMP/cache-none"
 expect_rc 1 "a missing checksum download fails"
-expect_out "could not download https://github.com/vericto/vericto-cli/releases/download/v0.0.0/$asset.sha256. Does release v0.0.0 exist?" "names the URL and the release"
+expect_out "could not download https://github.com/vericto/cli/releases/download/v0.0.0/$asset.sha256. Does release v0.0.0 exist?" "names the URL and the release"
 mkdir -p "$RELEASES/v1.7.3"
 cp "$RELEASES/v1.12.0/$asset.sha256" "$RELEASES/v1.7.3/"
 install VA_VERSION=1.7.3 VA_ASSET="$asset" VA_CACHE_DIR="$TMP/cache-3"
 expect_rc 1 "a failed archive download fails"
-expect_out "could not download https://github.com/vericto/vericto-cli/releases/download/v1.7.3/$asset" "names the archive URL"
+expect_out "could not download https://github.com/vericto/cli/releases/download/v1.7.3/$asset" "names the archive URL"
 run REAL_CURL="$real_curl" FAKE_RELEASES="$RELEASES" FAKE_CURL_LOG="$CURL_LOG" VA_ASSET="$asset" VA_CACHE_DIR="$TMP/c" bash "$SCRIPTS/install.sh"
 expect_rc 1 "VA_VERSION is required"
 
@@ -187,9 +187,9 @@ echo "# build attestation (advisory)"
 : >"$GH_LOG"
 install VA_VERSION=1.12.0 VA_ASSET="$asset" VA_CACHE_DIR="$TMP/cache-a1" VA_GH_TOKEN=ghs_test FAKE_GH=ok
 expect_rc 0 "a verified attestation"
-expect_out "Build attestation verified: $asset was built by vericto/vericto-cli." "logs it"
+expect_out "Build attestation verified: $asset was built by vericto/cli." "logs it"
 case "$(cat "$GH_LOG")" in
-  "attestation verify $TMP/cache-a1/$asset --repo vericto/vericto-cli|GH_TOKEN=ghs_test") ok "asks gh with the token for the cached archive" ;;
+  "attestation verify $TMP/cache-a1/$asset --repo vericto/cli|GH_TOKEN=ghs_test") ok "asks gh with the token for the cached archive" ;;
   *) not_ok "gh invocation" "$(cat "$GH_LOG")" ;;
 esac
 install VA_VERSION=1.12.0 VA_ASSET="$asset" VA_CACHE_DIR="$TMP/cache-a2" VA_GH_TOKEN=ghs_test FAKE_GH=fail

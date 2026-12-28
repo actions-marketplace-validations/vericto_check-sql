@@ -1,7 +1,7 @@
 # Contributing to Vericto SQL Check
 
 Thanks for your interest in improving the Vericto SQL Check action. This guide
-covers the composite action in this repository (`uses: vericto/check-sql@v1`),
+covers the composite action in this repository (`uses: vericto/sql-check@v1`),
 which is open source under the [Apache License 2.0](LICENSE).
 
 ## Code of Conduct
@@ -11,7 +11,7 @@ respectful, constructive, and technically precise.
 
 ## What belongs here
 
-The action installs a pinned [vericto-cli](https://github.com/vericto/vericto-cli)
+The action installs a pinned [vericto-cli](https://github.com/vericto/cli)
 release, verifies its SHA-256, runs `vericto check` and uploads the report.
 Contributions that fit here:
 
@@ -23,21 +23,23 @@ Contributions that fit here:
 - **Runner support** — Linux, macOS and Windows runners, GNU and BSD userlands,
   bash 3.2 and 5.x.
 - **The pinned CLI version** — a CLI bump ships as a new action release.
-- **Documentation** — `README.md`, and the MCP Registry entry in
-  `mcp-registry/`.
+- **Documentation** — `README.md`.
 
 Contributions that belong elsewhere:
 
 - How `vericto check` behaves (flags, report formats, exit codes) →
-  [vericto-cli](https://github.com/vericto/vericto-cli).
+  [vericto-cli](https://github.com/vericto/cli).
 - A statement that got the wrong verdict, a new rule, SQL parsing →
-  [vericto-engine](https://github.com/vericto/vericto-engine).
+  [vericto-engine](https://github.com/vericto/engine).
+- The MCP Registry entry for the hosted MCP servers →
+  [vericto/mcp](https://github.com/vericto/mcp), which holds the published
+  `server.json` manifests.
 
 ## Getting started
 
 ```bash
-git clone https://github.com/<you>/check-sql.git
-cd check-sql
+git clone https://github.com/<you>/sql-check.git
+cd sql-check
 for t in lib resolve verify-checksum install check; do bash "test/$t-test.sh"; done
 ```
 
@@ -156,7 +158,7 @@ Releases are cut by the maintainers:
 2. After it is merged, tag the merge commit `vX.Y.Z` and push the tag.
 3. The tag starts `release.yml`: it checks that `CHANGELOG.md` has the
    `## [X.Y.Z] - YYYY-MM-DD` entry and that the commit is on `main`, then moves
-   the major tag (`v1`) to it, so `uses: vericto/check-sql@v1` picks up the
+   the major tag (`v1`) to it, so `uses: vericto/sql-check@v1` picks up the
    release. A tag that is not a final `vX.Y.Z` does not move `v1`.
 4. The GitHub release and the Marketplace listing are created by hand, with
    the `CHANGELOG.md` section as the notes.

@@ -7,7 +7,7 @@ labels: bug
 
 <!--
 Security vulnerabilities: do not open an issue. Report them privately, see
-https://github.com/vericto/check-sql/security/policy
+https://github.com/vericto/sql-check/security/policy
 
 How `vericto check` behaves (flags, report formats, exit codes) lives in
 vericto-cli, and verdicts in vericto-engine. If you are not sure where the
@@ -18,7 +18,7 @@ problem is, report it here; we move issues to the right repository.
 A clear description of what went wrong, and what you expected instead.
 
 **Action version**
-The ref in your `uses:` line (`vericto/check-sql@v1`, `@v1.0.2` or a commit SHA):
+The ref in your `uses:` line (`vericto/sql-check@v1`, `@v1.0.2` or a commit SHA):
 
 **Runner**
 - [ ] `ubuntu-*` (x86_64)
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: vericto/check-sql@v1
+      - uses: vericto/sql-check@v1
         with:
           api-key: ${{ secrets.VERICTO_API_KEY }}
 ```

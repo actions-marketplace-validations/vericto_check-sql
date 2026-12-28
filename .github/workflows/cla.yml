@@ -25,6 +25,8 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
+      # createCommitStatus, for the verdict the `recheck` path now publishes itself.
+      statuses: write
     steps:
       - name: Validate authorship and CLA signatures
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -42,7 +44,7 @@ jobs:
             const claDocumentSha256 = "2e68144074fba8c31aeece81011217388467589a9f133aa2271cb76852931f7a";
             // Exact logins, no wildcards. Maintainer contributions are covered by
             // the copyright assignment to Vericto S.A.S., not by the CLA.
-            const exemptAccounts = new Set(["vericto", "donkan168"]);
+            const exemptAccounts = new Set(["vericto", "vericto-admin", "donkan168"]);
             const allowedBots = new Set(["vericto-bot[bot]", "dependabot[bot]", "github-actions[bot]"]);
 
             if (!number) {
@@ -111,6 +113,38 @@ jobs:
               }
             }
 
+            // The read path tolerates a missing branch (404 -> no signatures), but the
+            // write path did not: `cla-signatures` did not exist, so the first outside
+            // contributor to sign would have thrown here and failed the required check
+            // with no way to recover. Create it on demand instead of requiring someone
+            // to have made it by hand — this also self-heals if it is ever deleted.
+            async function ensureSignatureBranch() {
+              try {
+                await github.rest.git.getRef({ owner, repo, ref: `heads/${signatureBranch}` });
+                return;
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+              // An orphan commit, not a branch off main: this branch carries signatures
+              // and nothing else, so it must not inherit the source tree.
+              const blob = await github.rest.git.createBlob({
+                owner, repo, encoding: "utf-8",
+                content: "# CLA signatures\n\nWritten by .github/workflows/cla.yml. Do not edit by hand.\n",
+              });
+              const tree = await github.rest.git.createTree({
+                owner, repo,
+                tree: [{ path: "README.md", mode: "100644", type: "blob", sha: blob.data.sha }],
+              });
+              const commit = await github.rest.git.createCommit({
+                owner, repo, message: "Start the CLA signatures branch",
+                tree: tree.data.sha, parents: [],
+              });
+              await github.rest.git.createRef({
+                owner, repo, ref: `refs/heads/${signatureBranch}`, sha: commit.data.sha,
+              });
+              core.info(`Created the ${signatureBranch} branch`);
+            }
+
             let signatures = await readSignatures();
             if (context.eventName === "issue_comment" && context.payload.comment.body === signatureSentence) {
               const signer = context.payload.comment.user;
@@ -159,17 +193,49 @@ jobs:
               await github.rest.issues.createComment({ owner, repo, issue_number: number, body });
             }
 
+            // The verdict normally reaches a branch rule as this job's own check run, and
+            // that attaches to the head commit only when pull_request_target triggered it.
+            // A run that never starts therefore leaves the required CLA check with no state
+            // at all and the pull request waits forever. On 2026-12-04 pull_request_target
+            // began failing at startup across the public repositories, and `recheck` could
+            // not clear it: the re-run below matched only "failure", a startup_failure is a
+            // different conclusion, so nothing was re-run and this job reported success
+            // while publishing no state. `recheck` now states the verdict itself, whatever
+            // stopped the other trigger.
+            const statusFor = async (state, description) => {
+              if (context.eventName !== "issue_comment") return;
+              await github.rest.repos.createCommitStatus({
+                owner, repo, sha: pull.head.sha, state, context: "CLA",
+                description: description.slice(0, 140),
+                target_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
+              });
+            };
+
             if (unsigned.length) {
-              core.setFailed(`Unsigned CLA authors: ${unsigned.map(author => author.name).join(", ")}`);
+              const names = unsigned.map(author => author.name).join(", ");
+              await statusFor("failure", `Unsigned CLA authors: ${names}`);
+              core.setFailed(`Unsigned CLA authors: ${names}`);
               return;
             }
 
+            await statusFor("success", "All contributors have signed the CLA");
+
             if (context.eventName === "issue_comment") {
+              // Any conclusion a re-run could clear, not only "failure": cancelled, timed
+              // out or never started is exactly what `recheck` is for.
+              const retryable = ["failure", "startup_failure", "cancelled", "timed_out"];
               const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
                 owner, repo, workflow_id: "cla.yml", event: "pull_request_target", per_page: 100,
               });
-              const failed = runs.find(run => run.head_sha === pull.head.sha && run.conclusion === "failure");
-              if (failed) {
-                await github.rest.actions.reRunWorkflow({ owner, repo, run_id: failed.id });
+              const stalled = runs.find(run =>
+                run.head_sha === pull.head.sha && retryable.includes(run.conclusion));
+              if (stalled) {
+                // A startup_failure usually repeats, so the status above deliberately does
+                // not depend on this succeeding.
+                try {
+                  await github.rest.actions.reRunWorkflow({ owner, repo, run_id: stalled.id });
+                } catch (error) {
+                  core.info(`Could not re-run ${stalled.id}: ${error.message}`);
+                }
               }
             }

@@ -2,7 +2,7 @@
 # moves the major tag (v1) to it.
 #
 # Moving the major tag is the standard GitHub Actions convention: users write
-# `uses: vericto/check-sql@v1` and get every compatible release, while
+# `uses: vericto/sql-check@v1` and get every compatible release, while
 # `@v1.0.0` or a full commit SHA stays fixed.
 # (https://docs.github.com/actions/sharing-automations/creating-actions/about-custom-actions#using-tags-for-release-management)
 #

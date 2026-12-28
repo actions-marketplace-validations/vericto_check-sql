@@ -14,7 +14,7 @@ version=${1:?usage: $0 VERSION}
 root=$(cd "$(dirname "$0")/.." && pwd)
 verify="$root/scripts/verify-checksum.sh"
 asset=vericto-cli-x86_64-unknown-linux-musl.tar.xz
-url="https://github.com/vericto/vericto-cli/releases/download/v$version"
+url="https://github.com/vericto/cli/releases/download/v$version"
 
 work=$(mktemp -d "${RUNNER_TEMP:-/tmp}/checksum-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT

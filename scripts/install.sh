@@ -21,7 +21,7 @@ here=$(dirname "$0")
 . "$here/lib.sh"
 
 : "${VA_VERSION:?}" "${VA_ASSET:?}" "${VA_CACHE_DIR:?}"
-repo=vericto/vericto-cli
+repo=vericto/cli
 base_url="https://github.com/$repo/releases/download/v$VA_VERSION"
 
 curl_get() { # URL DEST
@@ -85,10 +85,18 @@ case "$VA_ASSET" in
     if command -v unzip >/dev/null 2>&1; then
       unzip -q "$archive" -d "$extract"
     else
-      # shellcheck disable=SC2016 # $args is PowerShell's, not ours
+      # PowerShell fallback, for a Windows runner without unzip. The paths go
+      # through the environment rather than as trailing arguments: `pwsh
+      # -Command '<script>' a b` does not bind a and b to $args, so
+      # `-LiteralPath $args[0]` arrived null and Expand-Archive refused it. That
+      # went unnoticed because the image used to ship unzip and this branch
+      # never ran; it broke the moment the runner image dropped unzip.
+      # -Force so a retry over a partial extract does not fail on existing files.
+      # shellcheck disable=SC2016 # $env: is PowerShell's, not ours
+      VA_ZIP_NATIVE="$(native_path "$archive")" \
+      VA_DEST_NATIVE="$(native_path "$extract")" \
       pwsh -NoProfile -NonInteractive -Command \
-        'Expand-Archive -LiteralPath $args[0] -DestinationPath $args[1]' \
-        "$(native_path "$archive")" "$(native_path "$extract")"
+        'Expand-Archive -LiteralPath $env:VA_ZIP_NATIVE -DestinationPath $env:VA_DEST_NATIVE -Force'
     fi
     src="$extract/vericto.exe"
     exe=vericto.exe

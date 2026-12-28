@@ -1,3 +1,7 @@
 # Code owners: GitHub requests a review from these accounts on every pull request.
 # Informational only: branch protection does not require code-owner approval.
-* @vericto @donkan168
+#
+# `@vericto` is the organisation, not an account that can own code: GitHub
+# reported it as "Unknown owner" and ignored the whole line. Use accounts, or a
+# team (`@vericto/<team>`), so the review request is actually sent.
+* @vericto-admin @donkan168

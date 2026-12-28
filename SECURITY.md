@@ -11,14 +11,14 @@ Report it privately, by either channel:
 
 - Email **security@vericto.com**.
 - Open a private report on GitHub:
-  [Report a vulnerability](https://github.com/vericto/check-sql/security/advisories/new)
+  [Report a vulnerability](https://github.com/vericto/sql-check/security/advisories/new)
   (Security tab, "Report a vulnerability"). Only the maintainers can see it.
 
 Include:
 
 - A description of the vulnerability and its impact.
 - Steps to reproduce, ideally a minimal workflow.
-- The action version (`vericto/check-sql@...`) and the runner OS.
+- The action version (`vericto/sql-check@...`) and the runner OS.
 - Any suggested remediation.
 
 You will receive an acknowledgement within **48 hours** and a status update
@@ -40,9 +40,9 @@ High-priority issues for this action include:
   not evaluate.
 
 Issues in the CLI itself belong to
-[vericto-cli](https://github.com/vericto/vericto-cli/security), and issues in
+[vericto-cli](https://github.com/vericto/cli/security), and issues in
 the SQL evaluation to
-[vericto-engine](https://github.com/vericto/vericto-engine/security).
+[vericto-engine](https://github.com/vericto/engine/security).
 
 ## How the action protects you
 
